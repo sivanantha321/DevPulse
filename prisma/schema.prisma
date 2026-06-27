@@ -1,0 +1,210 @@
+// ============================================================================
+// DevPulse — Prisma schema
+// Convention (CLAUDE.md):
+//   - Model names:  PascalCase singular
+//   - Prisma fields: camelCase
+//   - Postgres columns: snake_case via @map
+//   - Table names: snake_case plural via @@map
+// ============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+/// Roles available to app viewer accounts (not GitHub identities).
+enum Role {
+  ADMIN
+  VIEWER
+}
+
+/// Lifecycle state of a GitHub pull request.
+enum PrState {
+  OPEN
+  CLOSED
+  MERGED
+}
+
+/// State of a pull-request review event.
+enum ReviewState {
+  APPROVED
+  CHANGES_REQUESTED
+  COMMENTED
+  DISMISSED
+}
+
+/// Lifecycle state of an ingestion run.
+enum SyncStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+/// What triggered an ingestion run.
+enum SyncTrigger {
+  MANUAL
+  SCHEDULED
+}
+
+// ============================================================================
+// Auth domain  (app viewers — NOT GitHub identities)
+// ============================================================================
+
+/// An authenticated viewer of the dashboard.
+/// Credentials are email + argon2-hashed password.
+/// Intentionally decoupled from Contributor (GitHub identity).
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String
+  hashedPassword String   @map("hashed_password")
+  role           Role     @default(VIEWER)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@map("users")
+}
+
+// ============================================================================
+// GitHub data domain  (ingested from the GitHub API)
+// ============================================================================
+
+/// The GitHub organisation whose repositories DevPulse syncs.
+/// In practice a single row; kept as a table so Repository can FK to it.
+model Organization {
+  id           String       @id @default(cuid())
+  githubId     Int          @unique @map("github_id")
+  login        String       @unique
+  name         String?
+  avatarUrl    String?      @map("avatar_url")
+  repositories Repository[]
+
+  @@map("organizations")
+}
+
+/// A GitHub repository belonging to the synced organisation.
+model Repository {
+  id              String       @id @default(cuid())
+  githubId        Int          @unique @map("github_id")
+  orgId           String       @map("org_id")
+  organization    Organization @relation(fields: [orgId], references: [id])
+  name            String
+  fullName        String       @unique @map("full_name")
+  defaultBranch   String       @default("main") @map("default_branch")
+  isPrivate       Boolean      @default(false) @map("is_private")
+  githubCreatedAt DateTime     @map("github_created_at") @db.Timestamptz()
+  pushedAt        DateTime?    @map("pushed_at") @db.Timestamptz()
+  lastSyncedAt    DateTime?    @map("last_synced_at") @db.Timestamptz()
+
+  commits      Commit[]
+  pullRequests PullRequest[]
+
+  @@map("repositories")
+}
+
+/// A GitHub user who authored commits or opened/reviewed pull requests.
+/// This is a GitHub identity, NOT a DevPulse app user (User model).
+/// githubId is nullable for email-only commit authors with no linked account.
+model Contributor {
+  id        String  @id @default(cuid())
+  githubId  Int?    @unique @map("github_id")
+  login     String?
+  name      String?
+  email     String?
+  avatarUrl String? @map("avatar_url")
+
+  commits      Commit[]
+  pullRequests PullRequest[]
+  reviews      Review[]
+
+  @@map("contributors")
+}
+
+/// A single commit ingested from the GitHub API.
+/// Uniqueness is keyed on (repoId, sha) — a sha is only unique within a repo.
+model Commit {
+  id          String      @id @default(cuid())
+  sha         String
+  repoId      String      @map("repo_id")
+  repository  Repository  @relation(fields: [repoId], references: [id])
+  authorId    String?     @map("author_id")
+  author      Contributor? @relation(fields: [authorId], references: [id])
+  authoredAt  DateTime    @map("authored_at") @db.Timestamptz()
+  committedAt DateTime    @map("committed_at") @db.Timestamptz()
+  message     String
+  additions   Int         @default(0)
+  deletions   Int         @default(0)
+
+  @@unique([repoId, sha])
+  @@index([repoId, authoredAt])
+  @@map("commits")
+}
+
+/// A GitHub pull request.
+/// Uniqueness is keyed on (repoId, number) — PR numbers restart per repo.
+model PullRequest {
+  id           String      @id @default(cuid())
+  githubId     Int         @unique @map("github_id")
+  repoId       String      @map("repo_id")
+  repository   Repository  @relation(fields: [repoId], references: [id])
+  number       Int
+  authorId     String?     @map("author_id")
+  author       Contributor? @relation(fields: [authorId], references: [id])
+  title        String
+  state        PrState
+  createdAt    DateTime    @map("created_at") @db.Timestamptz()
+  mergedAt     DateTime?   @map("merged_at") @db.Timestamptz()
+  closedAt     DateTime?   @map("closed_at") @db.Timestamptz()
+  additions    Int         @default(0)
+  deletions    Int         @default(0)
+  changedFiles Int         @default(0) @map("changed_files")
+
+  reviews Review[]
+
+  @@unique([repoId, number])
+  @@index([repoId, state, createdAt])
+  @@map("pull_requests")
+}
+
+/// A single review event on a pull request.
+model Review {
+  id            String       @id @default(cuid())
+  githubId      Int          @unique @map("github_id")
+  pullRequestId String       @map("pull_request_id")
+  pullRequest   PullRequest  @relation(fields: [pullRequestId], references: [id])
+  reviewerId    String?      @map("reviewer_id")
+  reviewer      Contributor? @relation(fields: [reviewerId], references: [id])
+  state         ReviewState
+  submittedAt   DateTime     @map("submitted_at") @db.Timestamptz()
+
+  @@map("reviews")
+}
+
+// ============================================================================
+// Ingestion audit log  (standalone — no FK to GitHub data)
+// ============================================================================
+
+/// Records each ingestion run for audit and observability.
+/// Does not FK to GitHub data models so it can be written even on failure.
+model SyncRun {
+  id               String      @id @default(cuid())
+  status           SyncStatus
+  trigger          SyncTrigger
+  startedAt        DateTime    @default(now()) @map("started_at") @db.Timestamptz()
+  finishedAt       DateTime?   @map("finished_at") @db.Timestamptz()
+  reposSynced      Int         @default(0) @map("repos_synced")
+  commitsIngested  Int         @default(0) @map("commits_ingested")
+  prsIngested      Int         @default(0) @map("prs_ingested")
+  error            String?
+
+  @@index([startedAt])
+  @@map("sync_runs")
+}

@@ -6,6 +6,10 @@ import prettierConfig from "eslint-config-prettier";
 /** @type {import("eslint").Linter.Config[]} */
 const eslintConfig = [
   {
+    // Ignore generated files — they are auto-created by Prisma and must not be linted
+    ignores: ["src/generated/**"],
+  },
+  {
     // Apply to all TS/TSX source files
     files: ["src/**/*.{ts,tsx}"],
     languageOptions: {

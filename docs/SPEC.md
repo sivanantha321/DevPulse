@@ -412,13 +412,13 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 1 — Data model · _est. 0.5–1 d_
 
-- [ ] Install Prisma: `npm install prisma @prisma/client` and run `npx prisma init`; set `DATABASE_URL` in `.env`.
-- [ ] Define all 8 models in `prisma/schema.prisma`: `User`, `Organization`, `Repository`, `Contributor`, `Commit`, `PullRequest`, `Review`, `SyncRun`.
-- [ ] Add all enums: `Role`, `PrState`, `ReviewState`, `SyncStatus`, `SyncTrigger`.
-- [ ] Add `@@unique` constraints and composite indexes per the spec (e.g. `@@unique([repoId, sha])` on `Commit`).
-- [ ] Run `npx prisma migrate dev --name init` to generate and apply the first migration.
-- [ ] Create the Prisma client singleton at `src/lib/db/index.ts` (single instance, reused across hot-reloads in dev).
-- [ ] Write `prisma/seed.ts` with fixture data (1 org, 2 repos, 3 contributors, ~20 commits, ~10 PRs, ~5 reviews); add `"prisma": { "seed": "ts-node prisma/seed.ts" }` to `package.json` and verify `npx prisma db seed` populates the DB.
+- [x] Install Prisma: `npm install prisma @prisma/client` and run `npx prisma init`; set `DATABASE_URL` in `.env`.
+- [x] Define all 8 models in `prisma/schema.prisma`: `User`, `Organization`, `Repository`, `Contributor`, `Commit`, `PullRequest`, `Review`, `SyncRun`.
+- [x] Add all enums: `Role`, `PrState`, `ReviewState`, `SyncStatus`, `SyncTrigger`.
+- [x] Add `@@unique` constraints and composite indexes per the spec (e.g. `@@unique([repoId, sha])` on `Commit`).
+- [x] Run `npx prisma migrate dev --name init` to generate and apply the first migration.
+- [x] Create the Prisma client singleton at `src/lib/db/index.ts` (single instance, reused across hot-reloads in dev).
+- [x] Write `prisma/seed.ts` with fixture data (1 org, 2 repos, 3 contributors, ~20 commits, ~10 PRs, ~5 reviews); add `"prisma": { "seed": "ts-node prisma/seed.ts" }` to `package.json` and verify `npx prisma db seed` populates the DB.
 
 ---
 
