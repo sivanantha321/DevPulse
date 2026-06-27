@@ -34,6 +34,13 @@ const eslintConfig = [
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
+  {
+    // Integration tests legitimately log diagnostic output (row counts, timings).
+    files: ["src/**/*.integration.test.ts"],
+    rules: {
+      "no-console": "off",
+    },
+  },
   // Prettier must be last — disables formatting rules that conflict
   prettierConfig,
 ];

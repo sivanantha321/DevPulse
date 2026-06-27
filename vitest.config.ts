@@ -8,12 +8,19 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    // Exclude Next.js build output and Playwright
-    exclude: ["node_modules", ".next", "tests-e2e"],
+    // Exclude Next.js build output, Playwright, and integration tests.
+    // Integration tests (*.integration.test.ts) require a live database and
+    // run via the separate vitest.integration.config.ts (npm run test:integration).
+    exclude: ["node_modules", ".next", "tests-e2e", "**/*.integration.test.ts"],
     coverage: {
       provider: "v8",
       include: ["src/lib/**", "src/app/api/**"],
-      exclude: ["src/lib/db/index.ts", "**/*.test.{ts,tsx}", "**/*.d.ts"],
+      exclude: [
+        "src/lib/db/index.ts",
+        "**/*.test.{ts,tsx}",
+        "**/*.d.ts",
+        "**/*.integration.test.ts",
+      ],
       thresholds: {
         lines: 80,
         branches: 80,

@@ -430,7 +430,7 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 - [x] Write `src/lib/github/mappers.ts`: pure functions mapping raw GitHub API payloads → Prisma `create` input shapes; handle nullable fields (bot authors, missing emails).
 - [x] Write `src/lib/github/sync.ts`: orchestrator that upserts `Organization` → `Repository[]` → `Contributor[]` → `Commit[]` → `PullRequest[]` → `Review[]` using Prisma `upsert` keyed on `@@unique` fields.
 - [x] Add `SyncRun` lifecycle management inside `sync.ts`: create row with `RUNNING`, update to `SUCCESS` or `FAILED` with `finishedAt`, counts, and optional error message.
-- [ ] Manually verify idempotency: run the orchestrator twice and confirm row counts are unchanged. _(Deferred to Phase 8 integration tests — requires a live Postgres + `GITHUB_TOKEN`, unavailable in the current environment. Idempotency is guaranteed by design: every write is an `upsert` keyed on a unique constraint.)_
+- [x] Manually verify idempotency: run the orchestrator twice and confirm row counts are unchanged. _(Verified against `nodejs/examples` on a Podman Postgres test DB: counts identical after both runs — 1 org, 1 repo, 26 contributors, 41 commits, 33 PRs, 129 reviews. `sync_runs` shows two SUCCESS runs; run 2 ingested 0 new commits (incremental `since=lastSyncedAt`) and re-upserted all 33 PRs with no new rows. See `src/lib/github/sync.idempotency.integration.test.ts`.)_
 
 ---
 
