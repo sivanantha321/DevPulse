@@ -400,13 +400,13 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 0 — Scaffolding · _est. 0.5 d_
 
-- [ ] Run `npx create-next-app@latest devpulse --typescript --tailwind --app --src-dir --import-alias "@/*"` and verify the dev server starts.
-- [ ] Enable `strict: true` and `strictNullChecks: true` in `tsconfig.json`; confirm `npx tsc --noEmit` passes.
-- [ ] Install and configure ESLint (`eslint-config-next`) + Prettier; add `.eslintrc.json` and `.prettierrc`; add `npm run lint` and `npm run format` scripts.
-- [ ] Install Vitest + `@vitest/coverage-v8` + `@testing-library/react` + `jsdom`; add `vitest.config.ts` with jsdom environment and coverage thresholds (`lines: 80`, `branches: 80`); wire `npm test` to `vitest run` and confirm it exits `0` on an empty suite.
-- [ ] Create `.env.example` with all six required variables (`DATABASE_URL`, `GITHUB_TOKEN`, `GITHUB_ORG`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `CRON_SECRET`), each with a comment; add `.env` to `.gitignore`.
-- [ ] Create `.mcp.json` at the project root with the GitHub MCP server config (see §3 MCP Development Setup).
-- [ ] Decide and document the test-DB strategy in `README` (Docker / hosted / `pglite`); if Docker, add a `docker-compose.yml` with a `postgres:16` service.
+- [x] Run `npx create-next-app@latest devpulse --typescript --tailwind --app --src-dir --import-alias "@/*"` and verify the dev server starts.
+- [x] Enable `strict: true` and `strictNullChecks: true` in `tsconfig.json`; confirm `npx tsc --noEmit` passes.
+- [x] Install and configure ESLint (`eslint-config-next`) + Prettier; add `.eslintrc.json` and `.prettierrc`; add `npm run lint` and `npm run format` scripts.
+- [x] Install Vitest + `@vitest/coverage-v8` + `@testing-library/react` + `jsdom`; add `vitest.config.ts` with jsdom environment and coverage thresholds (`lines: 80`, `branches: 80`); wire `npm test` to `vitest run` and confirm it exits `0` on an empty suite.
+- [x] Create `.env.example` with all six required variables (`DATABASE_URL`, `GITHUB_TOKEN`, `GITHUB_ORG`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `CRON_SECRET`), each with a comment; add `.env` to `.gitignore`.
+- [x] Create `.mcp.json` at the project root with the GitHub MCP server config (see §3 MCP Development Setup).
+- [x] Decide and document the test-DB strategy in `README` (Docker / hosted / `pglite`); if Docker, add a `docker-compose.yml` with a `postgres:16` service.
 
 ---
 

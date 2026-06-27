@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: devpulse_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: devpulse
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - devpulse_pgdata:/var/lib/postgresql/data
+
+  postgres_test:
+    image: postgres:16
+    container_name: devpulse_db_test
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: devpulse_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - devpulse_pgdata_test:/var/lib/postgresql/data
+
+volumes:
+  devpulse_pgdata:
+  devpulse_pgdata_test:
