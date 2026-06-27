@@ -23,6 +23,9 @@
     "podman:db:test:stop": "podman stop devpulse_db_test && podman rm devpulse_db_test"
   },
   "dependencies": {
+    "@octokit/plugin-retry": "^8.1.0",
+    "@octokit/plugin-throttling": "^11.0.3",
+    "@octokit/rest": "^22.0.1",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "argon2": "^0.44.0",

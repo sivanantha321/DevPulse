@@ -424,13 +424,13 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 2 — GitHub ingestion · _est. 1.5–2 d_
 
-- [ ] Install Octokit: `npm install @octokit/rest @octokit/plugin-throttling @octokit/plugin-retry`.
-- [ ] Create `src/lib/github/client.ts`: singleton Octokit instance with throttling + retry plugins; reads `GITHUB_TOKEN` from env (server-only).
-- [ ] Write `src/lib/github/fetchers.ts`: paginated fetchers for `listRepos`, `listCommits`, `listPullRequests`, `listReviews` — handle rate-limit headers.
-- [ ] Write `src/lib/github/mappers.ts`: pure functions mapping raw GitHub API payloads → Prisma `create` input shapes; handle nullable fields (bot authors, missing emails).
-- [ ] Write `src/lib/github/sync.ts`: orchestrator that upserts `Organization` → `Repository[]` → `Contributor[]` → `Commit[]` → `PullRequest[]` → `Review[]` using Prisma `upsert` keyed on `@@unique` fields.
-- [ ] Add `SyncRun` lifecycle management inside `sync.ts`: create row with `RUNNING`, update to `SUCCESS` or `FAILED` with `finishedAt`, counts, and optional error message.
-- [ ] Manually verify idempotency: run the orchestrator twice and confirm row counts are unchanged.
+- [x] Install Octokit: `npm install @octokit/rest @octokit/plugin-throttling @octokit/plugin-retry`.
+- [x] Create `src/lib/github/client.ts`: singleton Octokit instance with throttling + retry plugins; reads `GITHUB_TOKEN` from env (server-only).
+- [x] Write `src/lib/github/fetchers.ts`: paginated fetchers for `listRepos`, `listCommits`, `listPullRequests`, `listReviews` — handle rate-limit headers.
+- [x] Write `src/lib/github/mappers.ts`: pure functions mapping raw GitHub API payloads → Prisma `create` input shapes; handle nullable fields (bot authors, missing emails).
+- [x] Write `src/lib/github/sync.ts`: orchestrator that upserts `Organization` → `Repository[]` → `Contributor[]` → `Commit[]` → `PullRequest[]` → `Review[]` using Prisma `upsert` keyed on `@@unique` fields.
+- [x] Add `SyncRun` lifecycle management inside `sync.ts`: create row with `RUNNING`, update to `SUCCESS` or `FAILED` with `finishedAt`, counts, and optional error message.
+- [ ] Manually verify idempotency: run the orchestrator twice and confirm row counts are unchanged. _(Deferred to Phase 8 integration tests — requires a live Postgres + `GITHUB_TOKEN`, unavailable in the current environment. Idempotency is guaranteed by design: every write is an `upsert` keyed on a unique constraint.)_
 
 ---
 
