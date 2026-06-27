@@ -398,20 +398,135 @@ Chart components (src/components/charts/):
 
 Ordered phases for a solo developer. Each phase produces working, committed, testable code. Phases build on each other; do not skip ahead.
 
-| # | Phase | Key deliverables | Est. |
-| --- | --- | --- | --- |
-| **0** | **Scaffolding** | `npx create-next-app@latest` (TS strict, Tailwind, App Router, `src/`); ESLint + Prettier configured; `@/` path alias; `.env.example` documenting required vars; `.gitignore` covering `.env*`; `.mcp.json` adding GitHub MCP server; Vitest configured with coverage provider (`@vitest/coverage-v8`); decide test-DB strategy (Docker / hosted / `pglite`) | 0.5 d |
-| **1** | **Data model** | `prisma/schema.prisma` with all 8 models + enums + indexes; first migration; Prisma client singleton (`src/lib/db/index.ts`); seed script (`prisma/seed.ts`) for dev fixtures | 0.5–1 d |
-| **2** | **GitHub ingestion** | Octokit client singleton (`src/lib/github/client.ts`); fetchers for repos, commits, PRs, reviews with pagination; mappers (GitHub payload → Prisma shape); idempotent upsert orchestrator (`src/lib/github/sync.ts`); `SyncRun` lifecycle logging | 1.5–2 d |
-| **3** | **Metrics layer** | `src/lib/metrics/commits.ts` (bucketed series); `src/lib/metrics/pull-requests.ts` (totals, latency, size distribution, trend); `src/lib/metrics/team.ts` (per-contributor rollup); all functions accept `{ from, to, repoId? }` param object | 1 d |
-| **4** | **API routes** | Route handlers for all 8 endpoints; Zod validation schemas; uniform error handler; rate-limit guard on `POST /api/sync` | 1 d |
-| **5** | **Auth** | NextAuth v5 Credentials provider; `middleware.ts` protecting `/(dashboard)` and `/api/metrics/*`, `/api/repositories`, `/api/sync`; `/login` page + `<LoginForm>`; password hashing with argon2 | 0.5–1 d |
-| **6** | **Dashboard UI** | `<DashboardShell>`, `<DashboardHeader>`, `<FilterBar>` (URL-param state), three metric cards + chart components, `<SyncButton>` with polling, shared UI primitives, loading/empty/error states for each card | 2–2.5 d |
-| **7** | **Scheduler** | `/api/cron/sync` route with `CRON_SECRET` guard; `README` section documenting cron invocation with `crontab` example and Vercel Cron YAML snippet | 0.5 d |
-| **8** | **Testing** | Unit tests for all `lib/metrics` + `lib/github` mapper functions; integration tests for ingestion idempotency + metric queries (against test Postgres + `msw`); component tests for `<FilterBar>` + `<SyncButton>`; route-guard tests (401 / 403 / 400 scenarios); coverage enforced at **≥ 80 %** lines/branches across `src/lib/` and route handlers; wire Vitest into `npm test` | 1.5–2 d |
-| **9** | **CI/CD — GitHub Actions** | Three workflows: `ci.yml` (lint + typecheck + test + coverage gate on every push/PR), `build.yml` (production build verification on `main`), `cron-sync.yml` (scheduled GitHub Actions workflow that calls `/api/cron/sync` on a timer); branch protection rule documented | 1 d |
-| **10** | **Polish & security pass** | Responsive layout (mobile-usable); keyboard a11y (tab order, ARIA on charts); `SECURITY.md` notes; final env-var audit (nothing `NEXT_PUBLIC_` that is secret); `README` with full setup + deployment instructions | 0.5–1 d |
-| | **Total** | | **~10–13 working days** |
+### Phase 0 — Scaffolding · _est. 0.5 d_
+
+- [ ] Run `npx create-next-app@latest devpulse --typescript --tailwind --app --src-dir --import-alias "@/*"` and verify the dev server starts.
+- [ ] Enable `strict: true` and `strictNullChecks: true` in `tsconfig.json`; confirm `npx tsc --noEmit` passes.
+- [ ] Install and configure ESLint (`eslint-config-next`) + Prettier; add `.eslintrc.json` and `.prettierrc`; add `npm run lint` and `npm run format` scripts.
+- [ ] Install Vitest + `@vitest/coverage-v8` + `@testing-library/react` + `jsdom`; add `vitest.config.ts` with jsdom environment and coverage thresholds (`lines: 80`, `branches: 80`); wire `npm test` to `vitest run` and confirm it exits `0` on an empty suite.
+- [ ] Create `.env.example` with all six required variables (`DATABASE_URL`, `GITHUB_TOKEN`, `GITHUB_ORG`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `CRON_SECRET`), each with a comment; add `.env` to `.gitignore`.
+- [ ] Create `.mcp.json` at the project root with the GitHub MCP server config (see §3 MCP Development Setup).
+- [ ] Decide and document the test-DB strategy in `README` (Docker / hosted / `pglite`); if Docker, add a `docker-compose.yml` with a `postgres:16` service.
+
+---
+
+### Phase 1 — Data model · _est. 0.5–1 d_
+
+- [ ] Install Prisma: `npm install prisma @prisma/client` and run `npx prisma init`; set `DATABASE_URL` in `.env`.
+- [ ] Define all 8 models in `prisma/schema.prisma`: `User`, `Organization`, `Repository`, `Contributor`, `Commit`, `PullRequest`, `Review`, `SyncRun`.
+- [ ] Add all enums: `Role`, `PrState`, `ReviewState`, `SyncStatus`, `SyncTrigger`.
+- [ ] Add `@@unique` constraints and composite indexes per the spec (e.g. `@@unique([repoId, sha])` on `Commit`).
+- [ ] Run `npx prisma migrate dev --name init` to generate and apply the first migration.
+- [ ] Create the Prisma client singleton at `src/lib/db/index.ts` (single instance, reused across hot-reloads in dev).
+- [ ] Write `prisma/seed.ts` with fixture data (1 org, 2 repos, 3 contributors, ~20 commits, ~10 PRs, ~5 reviews); add `"prisma": { "seed": "ts-node prisma/seed.ts" }` to `package.json` and verify `npx prisma db seed` populates the DB.
+
+---
+
+### Phase 2 — GitHub ingestion · _est. 1.5–2 d_
+
+- [ ] Install Octokit: `npm install @octokit/rest @octokit/plugin-throttling @octokit/plugin-retry`.
+- [ ] Create `src/lib/github/client.ts`: singleton Octokit instance with throttling + retry plugins; reads `GITHUB_TOKEN` from env (server-only).
+- [ ] Write `src/lib/github/fetchers.ts`: paginated fetchers for `listRepos`, `listCommits`, `listPullRequests`, `listReviews` — handle rate-limit headers.
+- [ ] Write `src/lib/github/mappers.ts`: pure functions mapping raw GitHub API payloads → Prisma `create` input shapes; handle nullable fields (bot authors, missing emails).
+- [ ] Write `src/lib/github/sync.ts`: orchestrator that upserts `Organization` → `Repository[]` → `Contributor[]` → `Commit[]` → `PullRequest[]` → `Review[]` using Prisma `upsert` keyed on `@@unique` fields.
+- [ ] Add `SyncRun` lifecycle management inside `sync.ts`: create row with `RUNNING`, update to `SUCCESS` or `FAILED` with `finishedAt`, counts, and optional error message.
+- [ ] Manually verify idempotency: run the orchestrator twice and confirm row counts are unchanged.
+
+---
+
+### Phase 3 — Metrics layer · _est. 1 d_
+
+- [ ] Create `src/lib/metrics/commits.ts`: `getCommitSeries({ from, to, repoId?, granularity })` — GROUP BY time bucket, return `{ bucket, count, additions, deletions }[]`.
+- [ ] Create `src/lib/metrics/pull-requests.ts`: `getPrStats({ from, to, repoId? })` — totals (open/merged/closed), `avgTimeToMergeHours`, `avgReviewLatencyHours`, size-bucket distribution (XS ≤50, S ≤200, M ≤500, L ≤1000, XL >1000 lines), and trend series.
+- [ ] Create `src/lib/metrics/team.ts`: `getTeamActivity({ from, to, repoId? })` — per-contributor rollup of commits, prsOpened, prsMerged, reviews.
+- [ ] Export a shared `MetricsParams` type from `src/types/metrics.ts` (`{ from: string; to: string; repoId?: string }`).
+- [ ] Confirm all three functions accept the same param shape and return typed results (no `any`).
+
+---
+
+### Phase 4 — API routes · _est. 1 d_
+
+- [ ] Create Zod validation schemas in `src/lib/validation/metrics.ts`: `metricsParamsSchema` (validates `from`, `to`, `granularity`, `repoId`) with the rules from §2.4; reuse across all metric handlers.
+- [ ] Implement `src/app/api/repositories/route.ts` → calls `prisma.repository.findMany`, returns repo list.
+- [ ] Implement `src/app/api/metrics/commits/route.ts` → validate params, call `getCommitSeries`, return series.
+- [ ] Implement `src/app/api/metrics/pull-requests/route.ts` → validate params, call `getPrStats`, return stats.
+- [ ] Implement `src/app/api/metrics/team/route.ts` → validate params, call `getTeamActivity`, return contributors.
+- [ ] Implement `src/app/api/sync/status/route.ts` → return latest + recent `SyncRun` rows.
+- [ ] Implement `src/app/api/sync/route.ts` (POST) → check session + ADMIN role, check for existing `RUNNING` sync (→ 429), kick off `sync()` in background, return `202 { syncRunId }`.
+- [ ] Add a shared `errorResponse(code, message, status)` helper in `src/lib/api/error.ts`; use it in every handler for the uniform error body.
+
+---
+
+### Phase 5 — Auth · _est. 0.5–1 d_
+
+- [ ] Install: `npm install next-auth@beta` (v5) and `argon2`.
+- [ ] Create `src/auth.ts`: NextAuth config with Credentials provider; hash-compare password with argon2; return `{ id, email, name, role }` from `User` table on success.
+- [ ] Add the NextAuth route handler at `src/app/api/auth/[...nextauth]/route.ts`.
+- [ ] Create `src/middleware.ts`: protect all `/(dashboard)` routes and `/api/metrics/*`, `/api/repositories`, `/api/sync` — redirect or return `401` for unauthenticated requests.
+- [ ] Build `src/app/login/page.tsx` (SC) + `src/components/auth/LoginForm.tsx` (CC): email + password fields, POST to NextAuth credentials, show error on failure, redirect to `/` on success.
+- [ ] Add an ADMIN seed user (hashed password) to `prisma/seed.ts`; verify login works end-to-end.
+
+---
+
+### Phase 6 — Dashboard UI · _est. 2–2.5 d_
+
+- [ ] Build shared UI primitives in `src/components/ui/`: `<Card>`, `<StatTile>`, `<Spinner>`, `<EmptyState>`, `<ErrorState>`.
+- [ ] Build `src/components/DashboardShell.tsx` (SC): top nav with user name, logout button, org name.
+- [ ] Build `src/app/(dashboard)/layout.tsx`: wrap with `<DashboardShell>`; reads session server-side.
+- [ ] Build `src/app/(dashboard)/page.tsx` (SC): reads `searchParams`, fetches repo list server-side, passes as props to client cards.
+- [ ] Build `src/components/DashboardHeader.tsx` (SC) + `src/components/SyncButton.tsx` (CC): **Sync now** triggers `POST /api/sync`, polls `GET /api/sync/status` every 2 s until no longer `RUNNING`, then re-renders badge.
+- [ ] Build `src/components/FilterBar.tsx` (CC) with `<DateRangePicker>` + `<RepoSelect>`: changes update `useRouter` with new search params; default range = last 30 days.
+- [ ] Build `src/components/charts/CommitFrequencyChart.tsx` (CC): Recharts `ComposedChart` with bar (count) + line (additions); install `recharts`.
+- [ ] Build `src/components/CommitFrequencyCard.tsx` (CC): SWR fetch from `/api/metrics/commits` keyed on `{ from, to, repoId, granularity }`; renders chart or loading/empty/error state.
+- [ ] Build `src/components/charts/PrTrendChart.tsx` (CC): Recharts `LineChart` with two lines (opened, merged).
+- [ ] Build `src/components/PrStatsCard.tsx` (CC): four `<StatTile>` tiles + `<PrTrendChart>`; SWR fetch from `/api/metrics/pull-requests`.
+- [ ] Build `src/components/TeamActivityTable.tsx` (CC): sortable table with avatar + contributor stats; client-side sort state.
+- [ ] Build `src/components/TeamActivityCard.tsx` (CC): wraps `<TeamActivityTable>`; SWR fetch from `/api/metrics/team`.
+
+---
+
+### Phase 7 — Scheduler · _est. 0.5 d_
+
+- [ ] Implement `src/app/api/cron/sync/route.ts` (POST): validate `Authorization: Bearer <CRON_SECRET>` header (constant-time compare); if valid, call `sync()` and return `202 { syncRunId }`; otherwise return `401`.
+- [ ] Set `trigger: "SCHEDULED"` on the `SyncRun` created by this route.
+- [ ] Add a `README` section "Scheduled Syncs" with a copy-pasteable `crontab` entry and a Vercel Cron `vercel.json` snippet.
+
+---
+
+### Phase 8 — Testing · _est. 1.5–2 d_
+
+- [ ] Write unit tests for all `src/lib/metrics/` functions: seed fixture rows in-memory, assert bucketing, latency, size-bucket, and rollup outputs; use `vi.setSystemTime()` for any date logic.
+- [ ] Write unit tests for all `src/lib/github/mappers.ts` functions: cover bot authors, missing email, all `PrState` and `ReviewState` values, and upsert key fields.
+- [ ] Write integration tests for `src/lib/github/sync.ts`: mock GitHub HTTP responses with `msw`; run the full sync against a test Postgres; assert correct row counts and field values; run sync a second time and assert counts are unchanged (idempotency).
+- [ ] Write integration tests for metric queries: seed known rows, call `getCommitSeries` / `getPrStats` / `getTeamActivity`, assert expected output shapes and values.
+- [ ] Write component tests for `<FilterBar>` (RTL): assert URL search params update correctly on date and repo changes.
+- [ ] Write component tests for `<SyncButton>` (RTL): mock `POST /api/sync` and `GET /api/sync/status`; assert button disables during sync and re-enables on completion.
+- [ ] Write route-guard tests for key handlers: unauthenticated → 401; VIEWER on `POST /api/sync` → 403; invalid params → 400; wrong cron secret → 401.
+- [ ] Run `npm test -- --coverage`; confirm ≥ 80 % lines and ≥ 80 % branches across `src/lib/` and route handlers. Fix gaps until thresholds pass.
+
+---
+
+### Phase 9 — CI/CD (GitHub Actions) · _est. 1 d_
+
+- [ ] Create `.github/workflows/ci.yml`: triggers on push + PR; steps: checkout, setup Node 24, `npm ci`, `npm run lint`, `npx tsc --noEmit`, Postgres service container, `npx prisma migrate deploy`, `npm test -- --coverage` with coverage thresholds.
+- [ ] Create `.github/workflows/build.yml`: triggers on push to `main` only; steps: checkout, setup Node 24, `npm ci`, `npm run build`.
+- [ ] Create `.github/workflows/cron-sync.yml`: `schedule: cron: "0 */6 * * *"`; single step: `curl -f -X POST "${{ secrets.APP_URL }}/api/cron/sync" -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"`.
+- [ ] Add repository secrets `APP_URL` and `CRON_SECRET` (document how in `README` under "CI/CD Setup").
+- [ ] Enable branch protection on `main`: require `ci` status check to pass; require branch to be up to date before merging.
+- [ ] Verify all three workflows show green on a test push.
+
+---
+
+### Phase 10 — Polish & security pass · _est. 0.5–1 d_
+
+- [ ] Test the dashboard layout at mobile widths (375 px, 768 px); fix any overflow or unreadable chart issues with Tailwind responsive classes.
+- [ ] Audit keyboard accessibility: all interactive elements reachable by Tab; charts have `aria-label` descriptions; login form has correct `htmlFor` associations.
+- [ ] Grep the codebase for `NEXT_PUBLIC_` — confirm no secret variables are prefixed with it.
+- [ ] Create `SECURITY.md`: list all secrets, explain how to rotate each, confirm none are logged or exposed in the client bundle.
+- [ ] Write the final `README`: prerequisites, local setup (step-by-step), seeding, running tests, environment variable reference, cron setup, branch protection instructions.
+- [ ] Run the full success-criteria checklist from §5 (functional, security, quality, documentation, operational) and confirm every item passes.
+
+> **Total estimated time: ~10–13 working days** (solo developer, lean MVP + scheduler)
 
 ---
 
