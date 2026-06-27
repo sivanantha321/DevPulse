@@ -406,7 +406,7 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 - [x] Install Vitest + `@vitest/coverage-v8` + `@testing-library/react` + `jsdom`; add `vitest.config.ts` with jsdom environment and coverage thresholds (`lines: 80`, `branches: 80`); wire `npm test` to `vitest run` and confirm it exits `0` on an empty suite.
 - [x] Create `.env.example` with all six required variables (`DATABASE_URL`, `GITHUB_TOKEN`, `GITHUB_ORG`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `CRON_SECRET`), each with a comment; add `.env` to `.gitignore`.
 - [x] Create `.mcp.json` at the project root with the GitHub MCP server config (see §3 MCP Development Setup).
-- [x] Decide and document the test-DB strategy in `README` (Docker / hosted / `pglite`); if Docker, add a `docker-compose.yml` with a `postgres:16` service.
+- [x] Decide and document the test-DB strategy in `README` (Podman / hosted / `pglite`); add a `compose.yml` with a `postgres:16` service and `podman:*` npm scripts for direct Podman usage.
 
 ---
 

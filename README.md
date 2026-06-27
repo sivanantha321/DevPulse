@@ -10,7 +10,7 @@ A developer analytics dashboard that connects to GitHub repositories and visuali
 | --- | --- |
 | Node.js | 24.x |
 | npm | 10.x |
-| PostgreSQL | 16.x (or Docker) |
+| PostgreSQL | 16.x (or Podman) |
 | Git | any recent |
 
 ---
@@ -35,13 +35,19 @@ Open `.env` and fill in all values. See the comments in `.env.example` for guida
 
 ### 3. Start PostgreSQL
 
-**Option A — Docker (recommended)**
+**Option A — Podman (recommended)**
 
 ```bash
-docker compose up -d postgres
+npm run podman:db:start
 ```
 
-This starts Postgres 16 on `localhost:5432` with database `devpulse`, user `postgres`, password `postgres`.
+This starts a Postgres 16 container (`devpulse_db`) on `localhost:5432` with database `devpulse`, user `postgres`, password `postgres`. Data is persisted in the `devpulse_pgdata` named volume.
+
+To stop and remove the container:
+
+```bash
+npm run podman:db:stop
+```
 
 **Option B — Local Postgres**
 
@@ -83,6 +89,10 @@ Open [http://localhost:3000](http://localhost:3000). The dashboard is at `/` (re
 | `npm test` | Run unit + component tests |
 | `npm run test:coverage` | Run tests with coverage report |
 | `npm run test:integration` | Run integration tests (requires test DB) |
+| `npm run podman:db:start` | Start the dev Postgres container on port 5432 |
+| `npm run podman:db:stop` | Stop and remove the dev Postgres container |
+| `npm run podman:db:test:start` | Start the test Postgres container on port 5433 |
+| `npm run podman:db:test:stop` | Stop and remove the test Postgres container |
 
 ---
 
@@ -100,13 +110,15 @@ Tests live co-located with source as `*.test.ts(x)`. Coverage thresholds are 80 
 
 Integration tests run the full ingestion pipeline against a real (disposable) Postgres instance with GitHub HTTP mocked via `msw`.
 
-**Using Docker:**
+**Using Podman:**
 
 ```bash
-docker compose up -d postgres_test
+npm run podman:db:test:start
 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/devpulse_test \
   npx prisma migrate deploy
 npm run test:integration
+# When done:
+npm run podman:db:test:stop
 ```
 
 **Using a hosted/local DB:** Set `DATABASE_URL` to point at your test database, run migrations, then run `npm run test:integration`.
@@ -117,8 +129,8 @@ Three options are supported:
 
 | Option | How | When to use |
 | --- | --- | --- |
-| **Docker** (default) | `docker compose up -d postgres_test` | Local dev with Docker installed |
-| **Hosted/local Postgres** | Set `DATABASE_URL` in `.env.test` | CI or when Docker is unavailable |
+| **Podman** (default) | `npm run podman:db:test:start` | Local dev with Podman installed |
+| **Hosted/local Postgres** | Set `DATABASE_URL` in `.env.test` | CI or when Podman is unavailable |
 | **`pglite` (in-process)** | Install `@electric-sql/pglite` and configure `vitest.integration.config.ts` | Zero-infra local dev (slower, not production-equivalent) |
 
 ---

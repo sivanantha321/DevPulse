@@ -13,7 +13,11 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests"
+    "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests",
+    "podman:db:start": "podman run -d --name devpulse_db --replace -e POSTGRES_DB=devpulse -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -v devpulse_pgdata:/var/lib/postgresql/data -p 5432:5432 docker.io/postgres:16",
+    "podman:db:stop": "podman stop devpulse_db && podman rm devpulse_db",
+    "podman:db:test:start": "podman run -d --name devpulse_db_test --replace -e POSTGRES_DB=devpulse_test -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -v devpulse_pgdata_test:/var/lib/postgresql/data -p 5433:5432 docker.io/postgres:16",
+    "podman:db:test:stop": "podman stop devpulse_db_test && podman rm devpulse_db_test"
   },
   "dependencies": {
     "next": "16.2.9",

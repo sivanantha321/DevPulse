@@ -1,6 +1,8 @@
+# compose.yml — used when a compose provider is available (podman-compose / docker compose)
+# For direct Podman usage see the `podman:*` npm scripts in package.json or the README.
 services:
   postgres:
-    image: postgres:16
+    image: docker.io/postgres:16
     container_name: devpulse_db
     restart: unless-stopped
     environment:
@@ -13,7 +15,7 @@ services:
       - devpulse_pgdata:/var/lib/postgresql/data
 
   postgres_test:
-    image: postgres:16
+    image: docker.io/postgres:16
     container_name: devpulse_db_test
     restart: unless-stopped
     environment:
