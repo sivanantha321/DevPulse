@@ -436,11 +436,11 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 3 — Metrics layer · _est. 1 d_
 
-- [ ] Create `src/lib/metrics/commits.ts`: `getCommitSeries({ from, to, repoId?, granularity })` — GROUP BY time bucket, return `{ bucket, count, additions, deletions }[]`.
-- [ ] Create `src/lib/metrics/pull-requests.ts`: `getPrStats({ from, to, repoId? })` — totals (open/merged/closed), `avgTimeToMergeHours`, `avgReviewLatencyHours`, size-bucket distribution (XS ≤50, S ≤200, M ≤500, L ≤1000, XL >1000 lines), and trend series.
-- [ ] Create `src/lib/metrics/team.ts`: `getTeamActivity({ from, to, repoId? })` — per-contributor rollup of commits, prsOpened, prsMerged, reviews.
-- [ ] Export a shared `MetricsParams` type from `src/types/metrics.ts` (`{ from: string; to: string; repoId?: string }`).
-- [ ] Confirm all three functions accept the same param shape and return typed results (no `any`).
+- [x] Create `src/lib/metrics/commits.ts`: `getCommitSeries({ from, to, repoId?, granularity })` — GROUP BY time bucket, return `{ bucket, count, additions, deletions }[]`.
+- [x] Create `src/lib/metrics/pull-requests.ts`: `getPrStats({ from, to, repoId? })` — totals (open/merged/closed), `avgTimeToMergeHours`, `avgReviewLatencyHours`, size-bucket distribution (XS ≤50, S ≤200, M ≤500, L ≤1000, XL >1000 lines), and trend series.
+- [x] Create `src/lib/metrics/team.ts`: `getTeamActivity({ from, to, repoId? })` — per-contributor rollup of commits, prsOpened, prsMerged, reviews.
+- [x] Export a shared `MetricsParams` type from `src/types/metrics.ts` (`{ from: string; to: string; repoId?: string }`).
+- [x] Confirm all three functions accept the same param shape and return typed results (no `any`).
 
 ---
 

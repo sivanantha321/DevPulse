@@ -45,14 +45,36 @@ function createPrismaClient(): PrismaClient {
 
 // ---------------------------------------------------------------------------
 // Singleton: reuse across Next.js hot-reloads in dev; fresh in production.
+//
+// The client is created lazily on first use (via the Proxy below) rather than
+// at import time. This lets modules that import `prisma` — e.g. the metrics
+// layer — be imported in unit tests without a DATABASE_URL, as long as no
+// query is actually executed. Mirrors the lazy getGitHubClient() pattern.
 // ---------------------------------------------------------------------------
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-export const prisma: PrismaClient =
-  globalForPrisma.prisma ?? createPrismaClient();
-
-if (process.env["NODE_ENV"] !== "production") {
-  globalForPrisma.prisma = prisma;
+function getClient(): PrismaClient {
+  const existing = globalForPrisma.prisma;
+  if (existing) {
+    return existing;
+  }
+  const client = createPrismaClient();
+  if (process.env["NODE_ENV"] !== "production") {
+    globalForPrisma.prisma = client;
+  }
+  return client;
 }
+
+/**
+ * The shared Prisma client. Backed by a lazy Proxy: the underlying client (and
+ * its connection pool) is created on first property access, not at import time.
+ */
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop, receiver) {
+    const client = getClient();
+    const value = Reflect.get(client, prop, receiver);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
