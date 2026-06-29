@@ -25,7 +25,7 @@ export function GET(
   req: NextRequest,
 ): Promise<NextResponse<RepositoryListResponse | ApiErrorBody>> {
   return withErrorHandling<RepositoryListResponse | ApiErrorBody>(async () => {
-    const session = requireSession(req);
+    const session = await requireSession();
     if (!session.ok) return session.response;
 
     const repos = await prisma.repository.findMany({

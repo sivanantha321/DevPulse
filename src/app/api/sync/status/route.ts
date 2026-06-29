@@ -57,7 +57,7 @@ export function GET(
   req: NextRequest,
 ): Promise<NextResponse<SyncStatusResponse | ApiErrorBody>> {
   return withErrorHandling<SyncStatusResponse | ApiErrorBody>(async () => {
-    const session = requireSession(req);
+    const session = await requireSession();
     if (!session.ok) return session.response;
 
     const recent = await prisma.syncRun.findMany({

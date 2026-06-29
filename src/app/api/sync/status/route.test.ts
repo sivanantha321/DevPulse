@@ -6,18 +6,24 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const findMany = vi.fn();
+const authMock = vi.fn();
+vi.mock("@/auth", () => ({ auth: () => authMock() }));
 vi.mock("@/lib/db", () => ({ prisma: { syncRun: { findMany: (...a: unknown[]) => findMany(...a) } } }));
 
 import { GET, toSyncRunDto } from "./route";
 
-const req = (h: Record<string, string> = { "x-user-id": "u", "x-user-role": "VIEWER" }) =>
-  new NextRequest("http://localhost/api/sync/status", { headers: h });
+const req = () => new NextRequest("http://localhost/api/sync/status");
 
-beforeEach(() => findMany.mockReset());
+beforeEach(() => {
+  findMany.mockReset();
+  authMock.mockReset();
+  authMock.mockResolvedValue({ user: { id: "u", role: "VIEWER" } });
+});
 
 describe("GET /api/sync/status", () => {
   it("401 unauthenticated", async () => {
-    expect((await GET(req({}))).status).toBe(401);
+    authMock.mockResolvedValue(null);
+    expect((await GET(req())).status).toBe(401);
   });
 
   it("returns null latest and empty recent when no runs", async () => {

@@ -23,7 +23,7 @@ export type ResolvedParams =
  * (401 unauthenticated, 400 invalid params, 404 unknown repoId).
  */
 export async function resolveMetricsParams(req: NextRequest): Promise<ResolvedParams> {
-  const session = requireSession(req);
+  const session = await requireSession();
   if (!session.ok) return { ok: false, response: session.response };
 
   const obj = searchParamsToObject(req.nextUrl.searchParams);

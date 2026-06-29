@@ -22,7 +22,7 @@ export function POST(
   req: NextRequest,
 ): Promise<NextResponse<SyncTriggerResponse | ApiErrorBody>> {
   return withErrorHandling<SyncTriggerResponse | ApiErrorBody>(async () => {
-    const guard = requireAdmin(req);
+    const guard = await requireAdmin();
     if (!guard.ok) return guard.response;
 
     // Parse optional body (tolerate empty bodies).

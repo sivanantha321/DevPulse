@@ -10,7 +10,9 @@ import { NextRequest } from "next/server";
 
 const getCommitSeries = vi.fn();
 const findUnique = vi.fn();
+const authMock = vi.fn();
 
+vi.mock("@/auth", () => ({ auth: () => authMock() }));
 vi.mock("@/lib/metrics/commits", () => ({ getCommitSeries: (...a: unknown[]) => getCommitSeries(...a) }));
 vi.mock("@/lib/db", () => ({ prisma: { repository: { findUnique: (...a: unknown[]) => findUnique(...a) } } }));
 
@@ -18,19 +20,23 @@ import { GET } from "./route";
 
 const FROM = "2025-06-01T00:00:00Z";
 const TO = "2025-06-30T00:00:00Z";
+const VIEWER = { user: { id: "u", role: "VIEWER" } };
 
-function req(query: string, headers: Record<string, string> = { "x-user-id": "u", "x-user-role": "VIEWER" }) {
-  return new NextRequest(`http://localhost/api/metrics/commits?${query}`, { headers });
+function req(query: string) {
+  return new NextRequest(`http://localhost/api/metrics/commits?${query}`);
 }
 
 beforeEach(() => {
   getCommitSeries.mockReset();
   findUnique.mockReset();
+  authMock.mockReset();
+  authMock.mockResolvedValue(VIEWER);
 });
 
 describe("GET /api/metrics/commits", () => {
   it("401 when unauthenticated", async () => {
-    const res = await GET(req(`from=${FROM}&to=${TO}`, {}));
+    authMock.mockResolvedValue(null);
+    const res = await GET(req(`from=${FROM}&to=${TO}`));
     expect(res.status).toBe(401);
   });
 

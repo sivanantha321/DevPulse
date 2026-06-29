@@ -459,12 +459,12 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 5 — Auth · _est. 0.5–1 d_
 
-- [ ] Install: `npm install next-auth@beta` (v5) and `argon2`.
-- [ ] Create `src/auth.ts`: NextAuth config with Credentials provider; hash-compare password with argon2; return `{ id, email, name, role }` from `User` table on success.
-- [ ] Add the NextAuth route handler at `src/app/api/auth/[...nextauth]/route.ts`.
-- [ ] Create `src/middleware.ts`: protect all `/(dashboard)` routes and `/api/metrics/*`, `/api/repositories`, `/api/sync` — redirect or return `401` for unauthenticated requests.
-- [ ] Build `src/app/login/page.tsx` (SC) + `src/components/auth/LoginForm.tsx` (CC): email + password fields, POST to NextAuth credentials, show error on failure, redirect to `/` on success.
-- [ ] Add an ADMIN seed user (hashed password) to `prisma/seed.ts`; verify login works end-to-end.
+- [x] Install: `npm install next-auth@beta` (v5) and `argon2`.
+- [x] Create `src/auth.ts`: NextAuth config with Credentials provider; hash-compare password with argon2; return `{ id, email, name, role }` from `User` table on success.
+- [x] Add the NextAuth route handler at `src/app/api/auth/[...nextauth]/route.ts`.
+- [x] Create `src/middleware.ts`: protect all `/(dashboard)` routes and `/api/metrics/*`, `/api/repositories`, `/api/sync` — redirect or return `401` for unauthenticated requests.
+- [x] Build `src/app/login/page.tsx` (SC) + `src/components/auth/LoginForm.tsx` (CC): email + password fields, POST to NextAuth credentials, show error on failure, redirect to `/` on success.
+- [x] Add an ADMIN seed user (hashed password) to `prisma/seed.ts`; verify login works end-to-end. _(Verified against seeded Postgres: argon2 verify accepts correct creds, rejects wrong password/unknown email, case-insensitive; hashedPassword never returned.)_
 
 ---
 

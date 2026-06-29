@@ -8,7 +8,9 @@ import { NextRequest } from "next/server";
 const syncFindFirst = vi.fn();
 const repoFindMany = vi.fn();
 const runSync = vi.fn();
+const authMock = vi.fn();
 
+vi.mock("@/auth", () => ({ auth: () => authMock() }));
 vi.mock("@/lib/db", () => ({
   prisma: {
     syncRun: { findFirst: (...a: unknown[]) => syncFindFirst(...a) },
@@ -19,17 +21,20 @@ vi.mock("@/lib/github/sync", () => ({ runSync: (...a: unknown[]) => runSync(...a
 
 import { POST } from "./route";
 
-const post = (role: string | null, body: unknown = {}) =>
-  new NextRequest("http://localhost/api/sync", {
+const post = (role: string | null, body: unknown = {}) => {
+  authMock.mockResolvedValue(role ? { user: { id: "u", role } } : null);
+  return new NextRequest("http://localhost/api/sync", {
     method: "POST",
-    headers: role ? { "x-user-id": "u", "x-user-role": role, "content-type": "application/json" } : {},
+    headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+};
 
 beforeEach(() => {
   syncFindFirst.mockReset();
   repoFindMany.mockReset();
   runSync.mockReset();
+  authMock.mockReset();
   runSync.mockResolvedValue({ syncRunId: "s1" });
 });
 
