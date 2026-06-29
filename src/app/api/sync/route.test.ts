@@ -67,4 +67,17 @@ describe("POST /api/sync", () => {
     await POST(post("ADMIN", { repoIds: ["r1"] }));
     expect(runSync).toHaveBeenCalledWith(expect.objectContaining({ repoFullNames: ["o/a"] }));
   });
+
+  // ── Edge cases ──────────────────────────────────────────────────────────────
+  it("400 on a non-array repoIds body", async () => {
+    expect((await POST(post("ADMIN", { repoIds: "oops" }))).status).toBe(400);
+    expect(runSync).not.toHaveBeenCalled();
+  });
+
+  it("202 with empty syncRunId when the started run can't be re-read", async () => {
+    syncFindFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    const res = await POST(post("ADMIN"));
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ syncRunId: "" });
+  });
 });

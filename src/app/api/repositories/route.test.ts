@@ -40,4 +40,18 @@ describe("GET /api/repositories", () => {
       ],
     });
   });
+
+  // ── Edge cases ──────────────────────────────────────────────────────────────
+  it("200 with an empty list when no repos are synced", async () => {
+    findMany.mockResolvedValue([]);
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ repos: [] });
+  });
+
+  it("allows any authenticated role (admin)", async () => {
+    authMock.mockResolvedValue({ user: { id: "u", role: "ADMIN" } });
+    findMany.mockResolvedValue([]);
+    expect((await GET(req())).status).toBe(200);
+  });
 });

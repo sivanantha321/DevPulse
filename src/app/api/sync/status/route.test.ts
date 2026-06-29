@@ -41,6 +41,24 @@ describe("GET /api/sync/status", () => {
     expect(body.latest.id).toBe("a");
     expect(body.recent).toHaveLength(1);
   });
+
+  // ── Edge cases ──────────────────────────────────────────────────────────────
+  it("surfaces a RUNNING latest run", async () => {
+    findMany.mockResolvedValue([
+      { id: "r", status: "RUNNING", trigger: "SCHEDULED", startedAt: new Date("2025-06-03T00:00:00Z"), finishedAt: null, reposSynced: 0, commitsIngested: 0, prsIngested: 0, error: null },
+    ]);
+    const body = await (await GET(req())).json();
+    expect(body.latest.status).toBe("RUNNING");
+    expect(body.latest.finishedAt).toBeNull();
+  });
+
+  it("includes a FAILED run's error message", async () => {
+    findMany.mockResolvedValue([
+      { id: "f", status: "FAILED", trigger: "MANUAL", startedAt: new Date("2025-06-03T00:00:00Z"), finishedAt: new Date("2025-06-03T00:00:05Z"), reposSynced: 0, commitsIngested: 0, prsIngested: 0, error: "rate limit" },
+    ]);
+    const body = await (await GET(req())).json();
+    expect(body.latest.error).toBe("rate limit");
+  });
 });
 
 describe("toSyncRunDto", () => {

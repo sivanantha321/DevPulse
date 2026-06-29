@@ -47,4 +47,15 @@ describe("POST /api/cron/sync", () => {
     expect(await res.json()).toEqual({ syncRunId: "new" });
     expect(runSync).toHaveBeenCalledWith({ trigger: SyncTrigger.SCHEDULED });
   });
+
+  // ── Edge cases ──────────────────────────────────────────────────────────────
+  it("401 on a Bearer with no token value", async () => {
+    expect((await POST(post("Bearer "))).status).toBe(401);
+  });
+
+  it("401 when CRON_SECRET is unset on the server", async () => {
+    delete process.env["CRON_SECRET"];
+    expect((await POST(post("Bearer anything"))).status).toBe(401);
+    expect(runSync).not.toHaveBeenCalled();
+  });
 });

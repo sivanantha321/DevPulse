@@ -64,4 +64,23 @@ describe("GET /api/metrics/commits", () => {
     const res = await GET(req(`from=${FROM}&to=${TO}`));
     expect(res.status).toBe(500);
   });
+
+  // ── Edge cases ──────────────────────────────────────────────────────────────
+  it("400 when from is after to", async () => {
+    const res = await GET(req(`from=${TO}&to=${FROM}`));
+    expect(res.status).toBe(400);
+    expect(getCommitSeries).not.toHaveBeenCalled();
+  });
+
+  it("400 when a required date is missing", async () => {
+    const res = await GET(req(`from=${FROM}`));
+    expect(res.status).toBe(400);
+  });
+
+  it("200 with an empty series when there is no data", async () => {
+    getCommitSeries.mockResolvedValue({ series: [] });
+    const res = await GET(req(`from=${FROM}&to=${TO}`));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ series: [] });
+  });
 });

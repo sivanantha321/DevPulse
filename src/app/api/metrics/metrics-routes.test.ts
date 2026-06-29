@@ -40,6 +40,14 @@ describe("GET /api/metrics/pull-requests", () => {
     authMock.mockResolvedValue(null);
     expect((await prGet(req("pull-requests"))).status).toBe(401);
   });
+  it("400 when from is after to (edge)", async () => {
+    const bad = new NextRequest("http://localhost/api/metrics/pull-requests?from=2025-12-31T00:00:00Z&to=2025-01-01T00:00:00Z");
+    expect((await prGet(bad)).status).toBe(400);
+  });
+  it("200 with zero totals when empty (edge)", async () => {
+    getPrStats.mockResolvedValue({ totals: { open: 0, merged: 0, closed: 0 } });
+    expect((await prGet(req("pull-requests"))).status).toBe(200);
+  });
 });
 
 describe("GET /api/metrics/team", () => {
@@ -51,5 +59,13 @@ describe("GET /api/metrics/team", () => {
   it("401 unauthenticated", async () => {
     authMock.mockResolvedValue(null);
     expect((await teamGet(req("team"))).status).toBe(401);
+  });
+  it("400 on missing dates (edge)", async () => {
+    const bad = new NextRequest("http://localhost/api/metrics/team");
+    expect((await teamGet(bad)).status).toBe(400);
+  });
+  it("200 with empty contributors (edge)", async () => {
+    getTeamActivity.mockResolvedValue({ contributors: [] });
+    expect((await teamGet(req("team"))).status).toBe(200);
   });
 });
