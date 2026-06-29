@@ -2,6 +2,62 @@
 
 A developer analytics dashboard that connects to GitHub repositories and visualizes engineering activity over time — commit frequency, PR stats, and team activity.
 
+Single Next.js 16 app: GitHub data is ingested into PostgreSQL, aggregated in service functions, and read back by an authenticated dashboard. Read-only against GitHub; periodic sync, no live streaming.
+
+---
+
+## Quick Start (< 5 min)
+
+Prereqs: Node 24, Podman (or local Postgres). Then:
+
+```bash
+git clone <repo-url> && cd devpulse
+npm install
+cp .env.example .env                    # set GITHUB_TOKEN, GITHUB_ORG, AUTH_SECRET
+npm run podman:db:start                 # Postgres 16 on :5432
+npx prisma migrate dev                  # create tables
+npx prisma db seed                      # admin@devpulse.local / devpulse-admin
+npm run dev                             # http://localhost:3000
+```
+
+Log in with the seeded admin, click **Sync now** to pull data, and the dashboard fills in. Generate `AUTH_SECRET` with `openssl rand -base64 32`.
+
+---
+
+## Architecture
+
+```
+                ┌──────────────┐
+   GitHub REST  │   Octokit    │  server-only, read-only (GITHUB_TOKEN)
+   ───────────► │  lib/github  │  fetchers → mappers → idempotent upserts
+                └──────┬───────┘
+                       ▼
+                ┌──────────────┐   Prisma 7 + pg adapter (lazy singleton)
+                │  PostgreSQL  │   org · repos · commits · PRs · reviews · sync_runs
+                └──────┬───────┘
+                       ▼
+                ┌──────────────┐   pure aggregators (testable) + thin queries
+                │ lib/metrics  │   commits · pull-requests · team
+                └──────┬───────┘
+                       ▼
+   Route handlers  /api/metrics/* · /api/repositories · /api/sync · /api/cron/sync
+   (Zod + NextAuth guards + rate limit)
+                       ▼
+   Dashboard (RSC) ── FilterBar/cards (client) ── SWR ── Recharts
+   auth: NextAuth v5 (Credentials + argon2, JWT) · middleware gate + per-route guard
+```
+
+| Layer | Tech |
+| --- | --- |
+| Framework | Next.js 16 (App Router) · TypeScript strict |
+| DB / ORM | PostgreSQL 16 · Prisma 7 (`@prisma/adapter-pg`) |
+| Auth | NextAuth v5 (Credentials + argon2, JWT) |
+| GitHub | Octokit (throttle + retry) | 
+| UI | Tailwind v4 · Recharts · SWR |
+| Test/CI | Vitest (80% gate) · GitHub Actions |
+
+Full endpoint reference: [`docs/API.md`](./docs/API.md). Conventions: [`CLAUDE.md`](./CLAUDE.md). Spec: [`docs/SPEC.md`](./docs/SPEC.md).
+
 ---
 
 ## Prerequisites
@@ -193,4 +249,6 @@ Three GitHub Actions workflows are included:
 | Document | Description |
 | --- | --- |
 | [`CLAUDE.md`](./CLAUDE.md) | Coding conventions and architecture guide |
-| [`docs/SPEC.md`](./docs/SPEC.md) | Formal specification — requirements, data model, API, components, phases |
+| [`docs/API.md`](./docs/API.md) | Endpoint reference with request/response examples |
+| [`docs/SPEC.md`](./docs/SPEC.md) | Formal specification — requirements, data model, components, phases |
+| [`docs/SECURITY-AUDIT.md`](./docs/SECURITY-AUDIT.md) | Phase 10 security audit and fixes |

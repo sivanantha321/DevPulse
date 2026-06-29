@@ -1,6 +1,6 @@
 # DevPulse
 
-> **Status:** Greenfield. The repo currently contains only a default `package.json`. The stack and conventions below are the agreed target — scaffold toward them. When reality and this document diverge, fix the code or update this file so they stay in sync.
+> **Status:** Implemented (Phases 0–10 complete). Stack and patterns below reflect the shipped code. When reality and this document diverge, fix the code or update this file so they stay in sync.
 
 ## Project Description
 
@@ -20,11 +20,15 @@ DevPulse is a single Next.js application backed by PostgreSQL via Prisma. Data i
 
 | Layer        | Technology                          |
 | ------------ | ----------------------------------- |
-| Framework    | Next.js 15 (App Router)             |
+| Framework    | Next.js 16 (App Router)             |
 | Language     | TypeScript (strict)                 |
-| ORM          | Prisma                              |
-| Database     | PostgreSQL                          |
-| Styling      | Tailwind CSS                        |
+| ORM          | Prisma 7 (`@prisma/adapter-pg`)     |
+| Database     | PostgreSQL 16                       |
+| Auth         | NextAuth v5 (Credentials + argon2)  |
+| GitHub       | Octokit (throttle + retry)          |
+| Styling      | Tailwind CSS v4 (CSS-based config)  |
+| UI data      | SWR · Recharts                      |
+| Test / CI    | Vitest (80% gate) · GitHub Actions  |
 
 ### Data flow
 
@@ -37,25 +41,33 @@ GitHub API ──► Ingestion layer ──► PostgreSQL ──► Server Compo
 2. **Aggregation** happens in query/service functions (`lib/`), close to the database. Components receive already-shaped data, not raw rows.
 3. **Presentation** is React Server Components by default; charts and interactive controls are Client Components.
 
-### Suggested directory layout
+### Directory layout (as built)
 
 ```
 src/
-  app/                  # App Router routes, layouts, route handlers
-    (dashboard)/        # Dashboard route group
-    api/                # Route handlers (REST endpoints, webhooks)
-  components/           # Reusable React components (PascalCase files)
-    ui/                 # Presentational primitives
-    charts/             # Chart components
-  lib/                  # Non-React logic
-    github/             # GitHub API client + ingestion
-    db/                 # Prisma client singleton, query helpers
-    metrics/            # Aggregation / analytics functions
-  types/                # Shared TypeScript types
-prisma/
-  schema.prisma         # Data model
-  migrations/           # Generated migrations
+  app/
+    (dashboard)/        # auth-guarded dashboard group (layout + page)
+    api/                # metrics/*, repositories, sync, sync/status, cron/sync, auth
+    login/              # credentials sign-in
+  components/           # cards, charts/, ui/ primitives, FilterBar, SyncButton
+  lib/
+    github/             # client, fetchers, mappers, sync (ingestion)
+    db/                 # lazy Prisma singleton (Proxy + pg adapter)
+    metrics/            # commits, pull-requests, team aggregators
+    api/                # error, auth guards, rate-limit, cron-auth, fetcher
+    auth/               # authorize, password (argon2)
+  types/                # metrics, filters, next-auth.d.ts
+  auth.ts · auth.config.ts · middleware.ts
+prisma/                 # schema.prisma, migrations/, seed.ts
+docs/                   # SPEC.md, API.md, SECURITY-AUDIT.md
+.github/workflows/      # ci.yml, build.yml, cron-sync.yml
 ```
+
+### Key patterns
+
+- **Pure/IO split:** each `lib/` module separates pure helpers (unit-tested, no DB) from a thin Prisma query — see `metrics/commits.ts`, `github/mappers.ts`.
+- **Lazy Prisma singleton:** `lib/db` is a Proxy that builds the client on first use, so importing service code in tests needs no DB.
+- **Auth:** edge-safe `auth.config.ts` for middleware; Node `auth.ts` does argon2 verify. Routes guard with `requireSession`/`requireAdmin`; cron uses constant-time bearer. Login + cron are rate-limited.
 
 ## Coding Conventions
 
@@ -76,16 +88,16 @@ prisma/
 - **One Prisma client instance** (singleton in `lib/db`) to avoid exhausting connections in dev.
 - **Named exports** for components and utilities; reserve `default` exports for Next.js route/page files where the framework requires them.
 - **Path aliases:** import via `@/` (e.g. `@/lib/metrics`), not long relative chains.
-- **Styling:** Tailwind utility classes in JSX. Extract shared patterns into components, not `@apply` soup. Keep design tokens in `tailwind.config`.
+- **Styling:** Tailwind v4 utility classes in JSX (config lives in `globals.css`, not a JS file). Extract shared patterns into components, not `@apply` soup.
 - **Formatting/linting:** Prettier + ESLint are the source of truth. Run them before committing; do not hand-format around them.
 
 ## Testing Strategy
 
 - **Unit tests** for `lib/` logic — metric aggregations and GitHub-response mapping are the highest-value targets. Pure functions, no live network.
-- **Integration tests** for ingestion and DB queries against a real Postgres (a disposable test database), with the GitHub API mocked at the HTTP boundary. Never hit the live GitHub API in tests.
-- **Component tests** for interactive client components (date-range pickers, filters) covering behavior, not snapshots of markup.
+- **Integration tests** for ingestion and DB queries against a real Postgres (disposable test DB on `:5433`), with GitHub mocked at the fetcher boundary. Never hit the live GitHub API in tests. Run via `npm run test:integration`.
+- **Component tests** for interactive client components (FilterBar, SyncButton) covering behavior, not snapshots of markup.
 - **Conventions:** co-locate tests as `*.test.ts(x)` next to the code under test. Tests must be deterministic — no reliance on wall-clock `now`, network, or test ordering. Seed fixtures explicitly.
-- Wire a real test runner into `package.json` (currently a placeholder); `npm test` must run the suite and exit non-zero on failure.
+- `npm test` runs the suite; `npm run test:coverage` enforces the 80% lines/branches gate (CI blocks below it).
 
 ## Scope Boundaries
 
