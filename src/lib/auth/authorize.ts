@@ -8,6 +8,7 @@
 
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "./password";
+import { rateLimit, resetRateLimit } from "@/lib/api/rate-limit";
 
 export interface AuthorizedUser {
   id: string;
@@ -16,10 +17,18 @@ export interface AuthorizedUser {
   role: "ADMIN" | "VIEWER";
 }
 
+/** Max failed login attempts per email per window before lockout. */
+const LOGIN_LIMIT = 5;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
 /**
  * Resolves a user from email + password, or null when the credentials are
  * missing, the user is unknown, or the password does not match. Failure is
  * deliberately indistinguishable (no oracle for "unknown email" vs "bad pw").
+ *
+ * Throttled per-email to blunt brute-force and argon2 CPU-exhaustion: after
+ * LOGIN_LIMIT attempts in the window, returns null without hashing. A
+ * successful login clears the counter.
  */
 export async function authorizeUser(
   email: unknown,
@@ -29,6 +38,12 @@ export async function authorizeUser(
     return null;
   }
   if (email.length === 0 || password.length === 0) {
+    return null;
+  }
+
+  const key = `login:${email.toLowerCase()}`;
+  if (!rateLimit(key, LOGIN_LIMIT, LOGIN_WINDOW_MS).allowed) {
+    // Too many attempts — refuse without touching argon2 or the DB.
     return null;
   }
 
@@ -45,5 +60,6 @@ export async function authorizeUser(
     return null;
   }
 
+  resetRateLimit(key);
   return { id: user.id, email: user.email, name: user.name, role: user.role };
 }

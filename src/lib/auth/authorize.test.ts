@@ -56,4 +56,16 @@ describe("authorizeUser", () => {
       expect.objectContaining({ where: { email: "admin@devpulse.local" } }),
     );
   });
+
+  it("locks out after too many attempts for an email (no verify on lockout)", async () => {
+    findUnique.mockResolvedValue(user);
+    verifyPassword.mockResolvedValue(false);
+    const email = "brute@devpulse.local";
+    for (let i = 0; i < 5; i++) await authorizeUser(email, "x");
+    const callsBefore = verifyPassword.mock.calls.length;
+    const sixth = await authorizeUser(email, "x");
+    expect(sixth).toBeNull();
+    // 6th attempt is refused without invoking argon2.
+    expect(verifyPassword.mock.calls.length).toBe(callsBefore);
+  });
 });

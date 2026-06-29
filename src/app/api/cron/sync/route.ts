@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { errorResponse, withErrorHandling, type ApiErrorBody } from "@/lib/api/error";
 import { isAuthorizedCron } from "@/lib/api/cron-auth";
+import { rateLimit } from "@/lib/api/rate-limit";
 import { runSync } from "@/lib/github/sync";
 import { SyncStatus, SyncTrigger } from "@/generated/prisma/enums";
 
@@ -18,6 +19,11 @@ export interface CronSyncResponse {
 
 export function POST(req: NextRequest): Promise<NextResponse<CronSyncResponse | ApiErrorBody>> {
   return withErrorHandling<CronSyncResponse | ApiErrorBody>(async () => {
+    // Throttle by source IP so the bearer secret can't be brute-forced.
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    if (!rateLimit(`cron:${ip}`, 10, 60_000).allowed) {
+      return errorResponse("RATE_LIMITED", "Too many requests.", 429);
+    }
     if (!isAuthorizedCron(req.headers.get("authorization"), process.env["CRON_SECRET"])) {
       return errorResponse("UNAUTHENTICATED", "Invalid or missing cron secret.");
     }
