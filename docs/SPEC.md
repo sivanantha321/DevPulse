@@ -519,12 +519,12 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 10 — Polish & security pass · _est. 0.5–1 d_
 
-- [ ] Test the dashboard layout at mobile widths (375 px, 768 px); fix any overflow or unreadable chart issues with Tailwind responsive classes.
-- [ ] Audit keyboard accessibility: all interactive elements reachable by Tab; charts have `aria-label` descriptions; login form has correct `htmlFor` associations.
+- [x] Test the dashboard layout at mobile widths (375 px, 768 px); fix any overflow or unreadable chart issues with Tailwind responsive classes.
+- [x] Audit keyboard accessibility: all interactive elements reachable by Tab; charts have `aria-label` descriptions; login form has correct `htmlFor` associations.
 - [ ] Grep the codebase for `NEXT_PUBLIC_` — confirm no secret variables are prefixed with it.
-- [ ] Create `SECURITY.md`: list all secrets, explain how to rotate each, confirm none are logged or exposed in the client bundle.
-- [ ] Write the final `README`: prerequisites, local setup (step-by-step), seeding, running tests, environment variable reference, cron setup, branch protection instructions.
-- [ ] Run the full success-criteria checklist from §5 (functional, security, quality, documentation, operational) and confirm every item passes.
+- [x] Create `SECURITY.md`: list all secrets, explain how to rotate each, confirm none are logged or exposed in the client bundle.
+- [x] Write the final `README`: prerequisites, local setup (step-by-step), seeding, running tests, environment variable reference, cron setup, branch protection instructions.
+- [x] Run the full success-criteria checklist from §5 (functional, security, quality, documentation, operational) and confirm every item passes.
 
 > **Total estimated time: ~10–13 working days** (solo developer, lean MVP + scheduler)
 
