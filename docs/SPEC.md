@@ -470,18 +470,18 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 6 — Dashboard UI · _est. 2–2.5 d_
 
-- [ ] Build shared UI primitives in `src/components/ui/`: `<Card>`, `<StatTile>`, `<Spinner>`, `<EmptyState>`, `<ErrorState>`.
-- [ ] Build `src/components/DashboardShell.tsx` (SC): top nav with user name, logout button, org name.
-- [ ] Build `src/app/(dashboard)/layout.tsx`: wrap with `<DashboardShell>`; reads session server-side.
-- [ ] Build `src/app/(dashboard)/page.tsx` (SC): reads `searchParams`, fetches repo list server-side, passes as props to client cards.
-- [ ] Build `src/components/DashboardHeader.tsx` (SC) + `src/components/SyncButton.tsx` (CC): **Sync now** triggers `POST /api/sync`, polls `GET /api/sync/status` every 2 s until no longer `RUNNING`, then re-renders badge.
-- [ ] Build `src/components/FilterBar.tsx` (CC) with `<DateRangePicker>` + `<RepoSelect>`: changes update `useRouter` with new search params; default range = last 30 days.
-- [ ] Build `src/components/charts/CommitFrequencyChart.tsx` (CC): Recharts `ComposedChart` with bar (count) + line (additions); install `recharts`.
-- [ ] Build `src/components/CommitFrequencyCard.tsx` (CC): SWR fetch from `/api/metrics/commits` keyed on `{ from, to, repoId, granularity }`; renders chart or loading/empty/error state.
-- [ ] Build `src/components/charts/PrTrendChart.tsx` (CC): Recharts `LineChart` with two lines (opened, merged).
-- [ ] Build `src/components/PrStatsCard.tsx` (CC): four `<StatTile>` tiles + `<PrTrendChart>`; SWR fetch from `/api/metrics/pull-requests`.
-- [ ] Build `src/components/TeamActivityTable.tsx` (CC): sortable table with avatar + contributor stats; client-side sort state.
-- [ ] Build `src/components/TeamActivityCard.tsx` (CC): wraps `<TeamActivityTable>`; SWR fetch from `/api/metrics/team`.
+- [x] Build shared UI primitives in `src/components/ui/`: `<Card>`, `<StatTile>`, `<Spinner>`, `<EmptyState>`, `<ErrorState>`.
+- [x] Build `src/components/DashboardShell.tsx` (SC): top nav with user name, logout button, org name.
+- [x] Build `src/app/(dashboard)/layout.tsx`: wrap with `<DashboardShell>`; reads session server-side.
+- [x] Build `src/app/(dashboard)/page.tsx` (SC): reads `searchParams`, fetches repo list server-side, passes as props to client cards.
+- [x] Build `src/components/DashboardHeader.tsx` (SC) + `src/components/SyncButton.tsx` (CC): **Sync now** triggers `POST /api/sync`, polls `GET /api/sync/status` every 2 s until no longer `RUNNING`, then re-renders badge.
+- [x] Build `src/components/FilterBar.tsx` (CC) with `<DateRangePicker>` + `<RepoSelect>`: changes update `useRouter` with new search params; default range = last 30 days.
+- [x] Build `src/components/charts/CommitFrequencyChart.tsx` (CC): Recharts `ComposedChart` with bar (count) + line (additions); install `recharts`.
+- [x] Build `src/components/CommitFrequencyCard.tsx` (CC): SWR fetch from `/api/metrics/commits` keyed on `{ from, to, repoId, granularity }`; renders chart or loading/empty/error state.
+- [x] Build `src/components/charts/PrTrendChart.tsx` (CC): Recharts `LineChart` with two lines (opened, merged).
+- [x] Build `src/components/PrStatsCard.tsx` (CC): four `<StatTile>` tiles + `<PrTrendChart>`; SWR fetch from `/api/metrics/pull-requests`.
+- [x] Build `src/components/TeamActivityTable.tsx` (CC): sortable table with avatar + contributor stats; client-side sort state.
+- [x] Build `src/components/TeamActivityCard.tsx` (CC): wraps `<TeamActivityTable>`; SWR fetch from `/api/metrics/team`.
 
 ---
 
