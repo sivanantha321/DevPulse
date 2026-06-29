@@ -446,14 +446,14 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 4 — API routes · _est. 1 d_
 
-- [ ] Create Zod validation schemas in `src/lib/validation/metrics.ts`: `metricsParamsSchema` (validates `from`, `to`, `granularity`, `repoId`) with the rules from §2.4; reuse across all metric handlers.
-- [ ] Implement `src/app/api/repositories/route.ts` → calls `prisma.repository.findMany`, returns repo list.
-- [ ] Implement `src/app/api/metrics/commits/route.ts` → validate params, call `getCommitSeries`, return series.
-- [ ] Implement `src/app/api/metrics/pull-requests/route.ts` → validate params, call `getPrStats`, return stats.
-- [ ] Implement `src/app/api/metrics/team/route.ts` → validate params, call `getTeamActivity`, return contributors.
-- [ ] Implement `src/app/api/sync/status/route.ts` → return latest + recent `SyncRun` rows.
-- [ ] Implement `src/app/api/sync/route.ts` (POST) → check session + ADMIN role, check for existing `RUNNING` sync (→ 429), kick off `sync()` in background, return `202 { syncRunId }`.
-- [ ] Add a shared `errorResponse(code, message, status)` helper in `src/lib/api/error.ts`; use it in every handler for the uniform error body.
+- [x] Create Zod validation schemas in `src/lib/validation/metrics.ts`: `metricsParamsSchema` (validates `from`, `to`, `granularity`, `repoId`) with the rules from §2.4; reuse across all metric handlers.
+- [x] Implement `src/app/api/repositories/route.ts` → calls `prisma.repository.findMany`, returns repo list.
+- [x] Implement `src/app/api/metrics/commits/route.ts` → validate params, call `getCommitSeries`, return series.
+- [x] Implement `src/app/api/metrics/pull-requests/route.ts` → validate params, call `getPrStats`, return stats.
+- [x] Implement `src/app/api/metrics/team/route.ts` → validate params, call `getTeamActivity`, return contributors.
+- [x] Implement `src/app/api/sync/status/route.ts` → return latest + recent `SyncRun` rows.
+- [x] Implement `src/app/api/sync/route.ts` (POST) → check session + ADMIN role, check for existing `RUNNING` sync (→ 429), kick off `sync()` in background, return `202 { syncRunId }`. _(Session/ADMIN guard via `src/lib/api/auth.ts` stub; NextAuth wiring lands in Phase 5.)_
+- [x] Add a shared `errorResponse(code, message, status)` helper in `src/lib/api/error.ts`; use it in every handler for the uniform error body.
 
 ---
 
