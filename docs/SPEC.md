@@ -487,9 +487,9 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 7 — Scheduler · _est. 0.5 d_
 
-- [ ] Implement `src/app/api/cron/sync/route.ts` (POST): validate `Authorization: Bearer <CRON_SECRET>` header (constant-time compare); if valid, call `sync()` and return `202 { syncRunId }`; otherwise return `401`.
-- [ ] Set `trigger: "SCHEDULED"` on the `SyncRun` created by this route.
-- [ ] Add a `README` section "Scheduled Syncs" with a copy-pasteable `crontab` entry and a Vercel Cron `vercel.json` snippet.
+- [x] Implement `src/app/api/cron/sync/route.ts` (POST): validate `Authorization: Bearer <CRON_SECRET>` header (constant-time compare); if valid, call `sync()` and return `202 { syncRunId }`; otherwise return `401`.
+- [x] Set `trigger: "SCHEDULED"` on the `SyncRun` created by this route.
+- [x] Add a `README` section "Scheduled Syncs" with a copy-pasteable `crontab` entry and a Vercel Cron `vercel.json` snippet.
 
 ---
 
