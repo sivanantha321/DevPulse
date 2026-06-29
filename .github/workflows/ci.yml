@@ -1,0 +1,80 @@
+name: CI
+
+# Run on every push to main and every PR targeting main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel superseded runs on the same ref to save CI minutes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Test: lint, type-check, unit tests with coverage gate ───────────────────
+  test:
+    name: Test (lint · type-check · coverage)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: devpulse_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/devpulse_test
+      AUTH_SECRET: ci-test-secret
+      CRON_SECRET: ci-cron-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Prisma client is gitignored — generate before type-check/tests.
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npx prisma migrate deploy
+      # vitest.config.ts enforces the 80% lines/branches/functions/stmts gate.
+      - run: npm run test:coverage
+
+  # ── Build: production Next.js build ─────────────────────────────────────────
+  build:
+    name: Build (production)
+    runs-on: ubuntu-latest
+    env:
+      AUTH_SECRET: ci-build-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run build
+
+  # ── Security: dependency audit ──────────────────────────────────────────────
+  security:
+    name: Security (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Fail only on high/critical advisories; lower severities are reported.
+      - run: npm audit --audit-level=high

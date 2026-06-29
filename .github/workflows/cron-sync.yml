@@ -1,0 +1,18 @@
+name: Scheduled Sync
+
+# Trigger the app's bearer-guarded ingestion endpoint on a schedule.
+# Requires repo secrets APP_URL and CRON_SECRET (Settings → Secrets → Actions).
+on:
+  schedule:
+    - cron: "0 */6 * * *" # every 6 hours; adjust as needed
+  workflow_dispatch: {} # allow manual runs
+
+jobs:
+  sync:
+    name: Trigger sync
+    runs-on: ubuntu-latest
+    steps:
+      - name: POST /api/cron/sync
+        run: |
+          curl -f -X POST "${{ secrets.APP_URL }}/api/cron/sync" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

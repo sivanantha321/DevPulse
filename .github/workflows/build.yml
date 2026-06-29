@@ -1,0 +1,23 @@
+name: Build
+
+# Verify the production build after every merge to main.
+# Catches missing env-var references, import errors, and build-only type errors.
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    env:
+      AUTH_SECRET: ci-build-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run build

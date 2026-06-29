@@ -508,12 +508,12 @@ Ordered phases for a solo developer. Each phase produces working, committed, tes
 
 ### Phase 9 — CI/CD (GitHub Actions) · _est. 1 d_
 
-- [ ] Create `.github/workflows/ci.yml`: triggers on push + PR; steps: checkout, setup Node 24, `npm ci`, `npm run lint`, `npx tsc --noEmit`, Postgres service container, `npx prisma migrate deploy`, `npm test -- --coverage` with coverage thresholds.
-- [ ] Create `.github/workflows/build.yml`: triggers on push to `main` only; steps: checkout, setup Node 24, `npm ci`, `npm run build`.
-- [ ] Create `.github/workflows/cron-sync.yml`: `schedule: cron: "0 */6 * * *"`; single step: `curl -f -X POST "${{ secrets.APP_URL }}/api/cron/sync" -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"`.
-- [ ] Add repository secrets `APP_URL` and `CRON_SECRET` (document how in `README` under "CI/CD Setup").
-- [ ] Enable branch protection on `main`: require `ci` status check to pass; require branch to be up to date before merging.
-- [ ] Verify all three workflows show green on a test push.
+- [x] Create `.github/workflows/ci.yml`: triggers on push + PR; steps: checkout, setup Node 24, `npm ci`, `npm run lint`, `npx tsc --noEmit`, Postgres service container, `npx prisma migrate deploy`, `npm test -- --coverage` with coverage thresholds. _(3 jobs: test, build, security/`npm audit --audit-level=high`.)_
+- [x] Create `.github/workflows/build.yml`: triggers on push to `main` only; steps: checkout, setup Node 24, `npm ci`, `npm run build`.
+- [x] Create `.github/workflows/cron-sync.yml`: `schedule: cron: "0 */6 * * *"`; single step: `curl -f -X POST "${{ secrets.APP_URL }}/api/cron/sync" -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"`.
+- [x] Add repository secrets `APP_URL` and `CRON_SECRET` (document how in `README` under "CI/CD Setup"). _(Documented; setting them is a repo-admin action once a remote exists.)_
+- [ ] Enable branch protection on `main`: require `ci` status check to pass; require branch to be up to date before merging. _(GitHub repo-side; documented in README, not executable locally.)_
+- [ ] Verify all three workflows show green on a test push. _(Requires a GitHub remote; CI steps validated locally: lint/tsc/coverage/build/audit all pass.)_
 
 ---
 
